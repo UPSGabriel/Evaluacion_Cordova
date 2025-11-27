@@ -1,0 +1,103 @@
+<div class="p-4 sm:p-8 bg-gray-100 min-h-screen">
+
+  <h1 class="text-3xl font-bold text-center mb-6 text-indigo-800">Guía de Televisión (TV Maze)</h1>
+
+  <!-- BUSCADOR (REQUISITO 2) -->
+  <div class="mb-8 p-4 bg-white rounded-lg shadow-md max-w-lg mx-auto">
+    <label for="search" class="block text-sm font-medium text-gray-700 mb-2">Buscar Series por Letra/Término:</label>
+    <div class="flex space-x-2">
+      <!-- ngModel para capturar el valor del input. (Importar FormsModule en TS) -->
+      <input
+        id="search"
+        type="text"
+        [(ngModel)]="searchQuery"
+        (input)="searchShows()"
+        placeholder="Ej: 'a', 'z', 'drama'"
+        class="flex-1 p-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500"
+      >
+      <button
+        (click)="searchShows()"
+        class="bg-indigo-600 text-white p-2 rounded-lg hover:bg-indigo-700 transition duration-150"
+      >
+        Buscar
+      </button>
+    </div>
+    <p class="text-xs text-gray-500 mt-2">La búsqueda es sensible, se actualiza al escribir.</p>
+  </div>
+
+  <!-- LISTADO DE SERIES -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+
+    <!-- Bucle principal (@for de Angular moderno) -->
+    @for (result of searchResults; track result.show.id) {
+      <!-- La info real está en result.show -->
+      @if (result.show) {
+        <div
+          [ngClass]="getRatingClass(result.show.rating.average)"
+          class="bg-white rounded-xl shadow-lg overflow-hidden transition duration-300 hover:shadow-xl p-4 flex flex-col items-center text-center"
+        >
+
+          <!-- PORTADA -->
+          <img
+            [src]="result.show.image?.medium || 'https://placehold.co/210x295/E5E7EB/4B5563?text=Sin+Imagen'"
+            [alt]="'Poster de ' + result.show.name"
+            class="rounded-lg w-full h-auto object-cover mb-4"
+            width="210"
+            height="295"
+            loading="lazy"
+          >
+
+          <!-- NOMBRE -->
+          <h3 class="text-lg font-semibold text-gray-900 mb-1">{{ result.show.name }}</h3>
+
+          <!-- RATING y REGLA DE ESTILO DINÁMICO (Semáforo de Calidad) -->
+          <div class="text-sm font-medium mb-3"
+               [ngClass]="{
+              'text-yellow-600': result.show.rating.average !== null && result.show.rating.average >= 8,
+              'text-gray-500': result.show.rating.average === null || result.show.rating.average < 8
+            }">
+            Calificación Promedio: {{ formatRating(result.show.rating.average) }}
+          </div>
+
+          <!-- WATCHLIST TOGGLE (REQUISITO 4) -->
+          <button
+            (click)="toggleWatchlist(result.show)"
+            [ngClass]="{
+              'bg-red-500 hover:bg-red-600': isInWatchlist(result.show.id),
+              'bg-green-600 hover:bg-green-700': !isInWatchlist(result.show.id)
+            }"
+            class="mt-auto w-full text-white font-bold py-2 px-4 rounded-lg transition duration-150 shadow-md"
+          >
+            {{ isInWatchlist(result.show.id) ? 'Dejar de Seguir' : 'Seguir' }}
+          </button>
+        </div>
+      }
+    } @empty {
+      <p class="col-span-full text-center text-gray-500 text-xl py-12">
+        Inicia la búsqueda o no se encontraron resultados para "{{ searchQuery }}".
+      </p>
+    }
+  </div>
+
+  <!-- SECCIÓN DE WATCHLIST GUARDADA (EXTRA - para demostrar persistencia) -->
+  <div class="mt-10 pt-6 border-t border-gray-300 max-w-5xl mx-auto">
+    <h2 class="text-2xl font-bold mb-4 text-indigo-800">Mi Lista de Seguimiento (Watchlist)</h2>
+    @if (watchlist.length > 0) {
+      <ul class="space-y-3">
+        @for (item of watchlist; track item.serie_id) {
+          <li
+            [ngClass]="{'bg-yellow-100 border-yellow-500': item.es_top, 'bg-gray-100 border-gray-300': !item.es_top}"
+            class="p-3 border-l-4 rounded-md shadow-sm flex justify-between items-center"
+          >
+            <span class="font-medium text-gray-800">{{ item.titulo_formateado }}</span>
+            <span [ngClass]="{'text-yellow-700': item.es_top, 'text-gray-500': !item.es_top}" class="text-xs font-semibold">
+              {{ item.es_top ? '⭐ TOP RATED' : 'Normal' }}
+            </span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="text-gray-500 italic">Tu lista de seguimiento está vacía.</p>
+    }
+  </div>
+</div>
